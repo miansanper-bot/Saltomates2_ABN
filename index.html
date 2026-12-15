@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="SaltoMates">
     <title>SaltoMates ABN - Galura y Santana</title>
     <style>
         :root {
@@ -155,6 +158,9 @@
         .footer { box-sizing: border-box; margin-top: auto; padding: 25px; color: #777; font-size: 0.85rem; text-align: center; width: 100%; border-top: 1px solid #ddd; }
         #confetti-canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999; }
 
+        /* Casillas de cuadrícula: el toque lo gestiona la página (ver script) */
+        input[readonly] { pointer-events: none; -webkit-user-select: none; user-select: none; }
+
         /* --- BOTÓN PANTALLA COMPLETA --- */
         #btn-fullscreen {
             position: fixed; top: 10px; right: 10px; z-index: 9000;
@@ -275,11 +281,23 @@
     <script src="descomposicion.js"></script>
     <script src="plantillas.js"></script>
     <script>
-    // Las casillas de solo lectura (cuadrículas) no deben recibir el foco:
-    // en iPad, Safari sale de pantalla completa cuando un campo de texto toma el foco.
-    document.addEventListener('mousedown', e => {
-        if (e.target.matches && e.target.matches('input[readonly]')) e.preventDefault();
-    }, true);
+    // Las casillas de solo lectura (cuadrículas) nunca reciben el toque directamente
+    // (CSS pointer-events:none). Así Safari en iPad no las trata como campos de
+    // escritura y no sale de pantalla completa ni muestra avisos.
+    // El toque se recoge aquí y se pasa a la casilla que hay debajo.
+    document.addEventListener('click', e => {
+        if (e.target.closest && e.target.closest('button')) return;
+        if (e.target.matches && e.target.matches('input[readonly]')) return;
+        const x = e.clientX, y = e.clientY;
+        const casillas = document.querySelectorAll('input[readonly]');
+        for (const c of casillas) {
+            const r = c.getBoundingClientRect();
+            if (r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+                c.click();
+                return;
+            }
+        }
+    });
     document.addEventListener('focusin', e => {
         if (e.target.matches && e.target.matches('input[readonly]')) e.target.blur();
     }, true);
@@ -291,7 +309,8 @@
         const raiz = document.documentElement;
         const pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
         const salir = document.exitFullscreen || document.webkitExitFullscreen;
-        if (!pedir || !salir) return;
+        const desdeInicio = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+        if (!pedir || !salir || desdeInicio) return;
         btn.style.display = 'flex';
         document.body.classList.add('con-fs');
         const activo = () => document.fullscreenElement || document.webkitFullscreenElement;
