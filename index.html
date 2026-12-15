@@ -275,6 +275,16 @@
     <script src="descomposicion.js"></script>
     <script src="plantillas.js"></script>
     <script>
+    // Las casillas de solo lectura (cuadrículas) no deben recibir el foco:
+    // en iPad, Safari sale de pantalla completa cuando un campo de texto toma el foco.
+    document.addEventListener('mousedown', e => {
+        if (e.target.matches && e.target.matches('input[readonly]')) e.preventDefault();
+    }, true);
+    document.addEventListener('focusin', e => {
+        if (e.target.matches && e.target.matches('input[readonly]')) e.target.blur();
+    }, true);
+    </script>
+    <script>
     // Botón de pantalla completa (no aparece si el navegador no lo permite, p. ej. iPhone)
     (function () {
         const btn = document.getElementById('btn-fullscreen');
