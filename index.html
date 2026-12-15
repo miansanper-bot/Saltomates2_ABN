@@ -178,6 +178,18 @@
 
     <canvas id="confetti-canvas"></canvas>
     <button id="btn-fullscreen" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+    <div id="ayuda-ios" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:9500; align-items:center; justify-content:center; padding:20px;">
+        <div style="background:white; border-radius:14px; padding:22px 24px; max-width:440px; font-size:1.1rem; color:#333; box-shadow:0 8px 24px rgba(0,0,0,0.3);">
+            <div style="font-weight:bold; font-size:1.25rem; color:var(--prof); margin-bottom:10px;">⛶ Pantalla completa en iPad y iPhone</div>
+            <p style="margin:0 0 10px;">En iPad y iPhone, Safari muestra avisos al usar su pantalla completa. Para tener la app a pantalla completa y sin avisos:</p>
+            <ol style="margin:0 0 14px; padding-left:22px; line-height:1.6;">
+                <li>Pulsa <b>Compartir</b> (el cuadrado con la flecha ⬆️).</li>
+                <li>Elige <b>Añadir a pantalla de inicio</b>.</li>
+                <li>Abre SaltoMates desde ese icono.</li>
+            </ol>
+            <button class="btn-main" style="background:#27AE60; width:100%; font-size:1.1rem;" onclick="document.getElementById('ayuda-ios').style.display='none'">Entendido</button>
+        </div>
+    </div>
 
     <div class="controls">
         <div style="display:flex; align-items:center; gap:8px;">
@@ -310,7 +322,21 @@
         const pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
         const salir = document.exitFullscreen || document.webkitExitFullscreen;
         const desdeInicio = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
-        if (!pedir || !salir || desdeInicio) return;
+        // iPad/iPhone: Safari muestra un aviso de seguridad al tocar mucho en pantalla
+        // completa (no se puede desactivar). Allí el botón explica cómo abrirla
+        // desde la pantalla de inicio, que ocupa toda la pantalla sin avisos.
+        const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (desdeInicio) return;
+        if (esIOS) {
+            btn.style.display = 'flex';
+            document.body.classList.add('con-fs');
+            btn.onclick = () => {
+                document.getElementById('ayuda-ios').style.display = 'flex';
+            };
+            return;
+        }
+        if (!pedir || !salir) return;
         btn.style.display = 'flex';
         document.body.classList.add('con-fs');
         const activo = () => document.fullscreenElement || document.webkitFullscreenElement;
