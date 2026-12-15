@@ -29,14 +29,15 @@ function renderPlantillas() {
     // Zona desplazable: las plantillas nuevas aparecen a la derecha
     const scroller = document.createElement('div');
     scroller.id = 'plant-scroller';
-    scroller.style.cssText = "width:100%; overflow:hidden; padding-bottom:10px; display:flex; justify-content:center;";
+    scroller.style.cssText = "width:100%; overflow:hidden; padding-bottom:10px;";
     const filaPlant = document.createElement('div');
     filaPlant.id = 'plant-fila';
-    filaPlant.style.cssText = "display:flex; gap:20px; align-items:center; flex:0 0 auto;";
+    filaPlant.style.cssText = "display:flex; gap:20px; align-items:center; width:max-content;";
 
     for (let i = 0; i < estadoPlant.n; i++) {
         if (i > 0) {
             const flecha = document.createElement('div');
+            flecha.className = 'pl-flecha';
             flecha.innerText = '➜';
             flecha.style.cssText = "font-size:2.2rem; color:var(--desp);";
             filaPlant.appendChild(flecha);
@@ -71,6 +72,7 @@ function renderPlantillas() {
 
     // Encoger el conjunto para que todas las plantillas queden a la vista
     plAjustarAncho();
+    requestAnimationFrame(plAjustarAncho);
 
     // Foco inicial
     if (Object.keys(estadoPlant.valores).length === 0) {
@@ -80,18 +82,41 @@ function renderPlantillas() {
     }
 }
 
+/* Ajuste a pantalla (compatible con Safari/iPad/iPhone):
+   - En fila hacia la derecha si caben a un tamaño útil (>= 50 %).
+   - Si no, una debajo de otra, ajustadas al ancho. */
 function plAjustarAncho() {
     const scroller = document.getElementById('plant-scroller');
     const fila = document.getElementById('plant-fila');
     if (!scroller || !fila || !scroller.clientWidth) return;
-    fila.style.zoom = 1;
-    const factor = Math.min(1, scroller.clientWidth / fila.scrollWidth);
-    fila.style.zoom = factor;
+    const disp = scroller.clientWidth;
+    const flechas = fila.querySelectorAll('.pl-flecha');
+
+    fila.style.transform = 'none';
+    fila.style.flexDirection = 'row';
+    flechas.forEach(f => f.innerText = '➜');
+    let ancho = fila.offsetWidth;
+    let factor = disp / ancho;
+
+    if (factor < 0.5) {
+        fila.style.flexDirection = 'column';
+        flechas.forEach(f => f.innerText = '⬇');
+        ancho = fila.offsetWidth;
+        factor = disp / ancho;
+    }
+    factor = Math.min(1, factor);
+
+    fila.style.transformOrigin = 'top left';
+    fila.style.transform = `scale(${factor})`;
+    fila.style.marginLeft = Math.max(0, (disp - ancho * factor) / 2) + 'px';
+    scroller.style.height = (fila.offsetHeight * factor + 10) + 'px';
 }
 window.addEventListener('resize', plAjustarAncho);
+window.addEventListener('orientationchange', () => setTimeout(plAjustarAncho, 300));
 
 function plCreatePlantilla(i, esUltima) {
     const caja = document.createElement('div');
+    caja.id = `plant-card-${i}`;
     caja.style.cssText = `border:3px solid ${esUltima ? 'var(--desp)' : '#ddd'}; border-radius:12px; padding:12px 16px; background:${esUltima ? '#fff' : '#fafafa'};`;
 
     const titulo = document.createElement('div');
@@ -325,6 +350,8 @@ function plComprobarRotura(i) {
 
     const m = plVal(`${pre}f1${falla}`), s = plVal(`${pre}f2${falla}`);
     renderPlantillas();
+    const nuevaCaja = document.getElementById(`plant-card-${nueva}`);
+    if (nuevaCaja && nuevaCaja.scrollIntoView) nuevaCaja.scrollIntoView({ behavior: 'smooth', block: 'center' });
     showMsg('msg-plant', 'err', `En las ${nombres[falla]}: de ${m} no puedo quitar ${s}. 🔨 ¡Hay que romper! Escribe el ${MIN} de otra forma en la plantilla ${nueva + 1}.`);
     plSeleccionarCaja(`${plPre(nueva)}f1${letras[0]}`);
 }

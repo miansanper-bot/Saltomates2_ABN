@@ -62,7 +62,7 @@
         .btn-main:active { transform: scale(0.95); }
 
         /* --- PESTAÑAS --- */
-        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
         .tab {
             padding: 12px 24px;
             background: #ddd;
@@ -152,13 +152,26 @@
         .is-error { background: #ffdada; color: #a30000; border: 1px solid #ffbaba; }
         .is-success { background: #d4ffd4; color: #006b00; border: 1px solid #b8ebb8; }
         
-        .footer { margin-top: auto; padding: 25px; color: #777; font-size: 0.85rem; text-align: center; width: 100%; border-top: 1px solid #ddd; }
+        .footer { box-sizing: border-box; margin-top: auto; padding: 25px; color: #777; font-size: 0.85rem; text-align: center; width: 100%; border-top: 1px solid #ddd; }
         #confetti-canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999; }
+
+        /* --- BOTÓN PANTALLA COMPLETA --- */
+        #btn-fullscreen {
+            position: fixed; top: 10px; right: 10px; z-index: 9000;
+            width: 46px; height: 46px; border: none; border-radius: 10px;
+            background: var(--prof); color: white; font-size: 1.5rem;
+            cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+            display: none; align-items: center; justify-content: center;
+        }
+        #btn-fullscreen:active { transform: scale(0.95); }
+        body.con-fs .controls { margin-left: 56px; margin-right: 56px; }
+        @media (max-width: 600px) { body.con-fs .controls { margin-left: 0; margin-right: 0; margin-top: 52px; } }
     </style>
 </head>
 <body>
 
     <canvas id="confetti-canvas"></canvas>
+    <button id="btn-fullscreen" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
 
     <div class="controls">
         <div style="display:flex; align-items:center; gap:8px;">
@@ -261,6 +274,29 @@
     <script src="rejilla.js"></script>
     <script src="descomposicion.js"></script>
     <script src="plantillas.js"></script>
+    <script>
+    // Botón de pantalla completa (no aparece si el navegador no lo permite, p. ej. iPhone)
+    (function () {
+        const btn = document.getElementById('btn-fullscreen');
+        const raiz = document.documentElement;
+        const pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+        const salir = document.exitFullscreen || document.webkitExitFullscreen;
+        if (!pedir || !salir) return;
+        btn.style.display = 'flex';
+        document.body.classList.add('con-fs');
+        const activo = () => document.fullscreenElement || document.webkitFullscreenElement;
+        const actualizar = () => {
+            btn.innerText = activo() ? '✕' : '⛶';
+            btn.title = activo() ? 'Salir de pantalla completa' : 'Pantalla completa';
+        };
+        btn.onclick = () => {
+            if (activo()) salir.call(document);
+            else { const r = pedir.call(raiz); if (r && r.catch) r.catch(() => {}); }
+        };
+        document.addEventListener('fullscreenchange', actualizar);
+        document.addEventListener('webkitfullscreenchange', actualizar);
+    })();
+    </script>
 
 </body>
 </html>
